@@ -50,8 +50,13 @@ export async function findWindowsNpmCli(
 }
 
 export const runNpm: RunNpm = async (args, cwd) => {
+  const windows = process.platform === "win32";
+  const commandName = args[0];
+  const timeout =
+    windows && (commandName === "install" || commandName === "ci")
+      ? 360_000
+      : 180_000;
   try {
-    const windows = process.platform === "win32";
     const command = windows ? process.execPath : "npm";
     const commandArgs = windows
       ? [
@@ -63,13 +68,27 @@ export const runNpm: RunNpm = async (args, cwd) => {
       cwd,
       encoding: "utf8",
       maxBuffer: 32 * 1024 * 1024,
-      timeout: 180_000,
+      timeout,
     });
     return stdout.trim();
   } catch (error) {
     if (error instanceof CommandError) throw error;
-    const failure = error as { stderr?: string; message: string };
-    const detail = failure.stderr?.trim() || failure.message;
+    const failure = error as NodeJS.ErrnoException & {
+      stderr?: string;
+      killed?: boolean;
+      signal?: string;
+    };
+    const stderr = failure.stderr?.trim();
+    if (failure.killed && failure.signal === "SIGTERM" && !failure.code) {
+      throw new CommandError(
+        "NPM_TIMEOUT",
+        `npm ${commandName} timed out after ${timeout / 1000} seconds.`,
+        [`Working directory: ${cwd ?? process.cwd()}`, stderr]
+          .filter(Boolean)
+          .join("\n"),
+      );
+    }
+    const detail = stderr || failure.message;
     const code = /\bERESOLVE\b/.test(detail)
       ? "DEPENDENCY_CONFLICT"
       : args[0] === "view"

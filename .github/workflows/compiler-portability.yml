@@ -5,6 +5,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+env:
+  npm_config_prefer_offline: "true"
+
 permissions:
   contents: read
 
@@ -22,9 +25,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "26.5.0"
+          cache: npm
       - run: npm ci
       - run: npm run build
-      - run: npx --no-install vitest run tests/workspace-types.test.ts tests/filesystem-paths.test.ts
+      - run: npx --no-install vitest run tests/workspace-types.test.ts tests/filesystem-paths.test.ts tests/npm-process.test.ts
       - run: npm run test:themes:integration
       - run: npm run test:generation:integration
 
@@ -42,6 +46,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "26.5.0"
+          cache: npm
       - run: npm ci
       - run: npm run build
       - run: npx --no-install playwright install chromium
