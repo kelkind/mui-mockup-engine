@@ -4,7 +4,6 @@ import {
   readFile,
   rename,
   rm,
-  stat,
   writeFile,
 } from "node:fs/promises";
 import { join } from "node:path";
@@ -39,7 +38,7 @@ async function regularText(path: string): Promise<string | undefined> {
 
 export async function readThemeCandidate(path: string): Promise<ThemeConfig> {
   try {
-    if (!(await stat(path)).isFile())
+    if (!(await lstat(path)).isFile())
       throw new Error("Expected a regular input file.");
     return parseTheme(await readFile(path, "utf8"));
   } catch (error) {

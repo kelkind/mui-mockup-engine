@@ -6,16 +6,21 @@ import {
   readdir,
   realpath,
   rm,
-  symlink,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { withMockLink } from "./mock-link.ts";
 import { parseTheme, themeSource } from "../engine/theme-config.ts";
 import { Workspaces } from "../engine/workspaces.ts";
 import { fakeNpm } from "./fixtures.ts";
+
+vi.mock("node:fs/promises", async (original) => {
+  const fs = await original<typeof import("node:fs/promises")>();
+  return { ...fs, lstat: vi.fn(fs.lstat) };
+});
 
 const fixtures = (name: string) =>
   fileURLToPath(new URL(`./fixtures/themes/${name}.json`, import.meta.url));
@@ -245,11 +250,23 @@ test("refuses a symlinked source directory and writes nothing to its target", as
   await rm(join(project, "src"), { recursive: true });
   const outside = join(scratch, "outside");
   await mkdir(outside);
-  await symlink(outside, join(project, "src"), "dir");
-  await expect(
-    workspaces.theme("demo", { action: "reset" }),
-  ).rejects.toMatchObject({ code: "THEME_ENVIRONMENT" });
+  await withMockLink(join(project, "src"), async () => {
+    await expect(
+      workspaces.theme("demo", { action: "reset" }),
+    ).rejects.toMatchObject({ code: "THEME_ENVIRONMENT" });
+  });
   expect(await readdir(outside)).toEqual([]);
+});
+
+test("rejects a linked theme input before applying it", async () => {
+  await workspaces.init("demo");
+  const file = await candidate("linked-input", "{}");
+  await withMockLink(file, async () => {
+    await expect(
+      workspaces.theme("demo", { action: "apply", file }),
+    ).rejects.toMatchObject({ code: "THEME_ENVIRONMENT" });
+  });
+  expect(await readFile(join(project, "theme.json"), "utf8")).toBe("{}\n");
 });
 
 test("reports missing installed MUI separately and still inspects offline", async () => {

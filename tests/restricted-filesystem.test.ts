@@ -21,3 +21,12 @@ test("restricted filesystem preload denies promise and synchronous symlinks with
   );
   expect(result.status, result.error?.message ?? result.stderr).toBe(0);
 });
+
+test.skipIf(process.env.MUI_VERIFY_SYMLINK_DENIAL !== "1")(
+  "the symlink-denial preload is active in the offline test worker",
+  () => {
+    expect(
+      Reflect.get(globalThis, Symbol.for("mui.mockup.symlink-denial")),
+    ).toBe(true);
+  },
+);

@@ -42,6 +42,12 @@ For rendering, run `npx --no-install playwright install chromium` from the skill
 
 By default the CLI uses the checkout's ignored `workspaces/` directory. Set `MUI_WORKSPACES_DIR` to an absolute writable location to keep your work elsewhere, and use the same setting throughout a workflow. Back up that directory independently. Existing workspace source, render captures, and standalone exports are local user artifacts.
 
+## Filesystem support
+
+Symbolic links and filesystem junctions are unsupported for managed workspace paths, generated artifacts, and export destinations. Supply real files for theme, specification, and revision inputs. The engine creates no symbolic links or junctions, and Windows use requires neither Administrator privileges nor Developer Mode. Existing filesystem containment checks remain in effect.
+
+Run `npm run test:restricted` to run the full offline suite with symbolic link and junction creation explicitly denied in the test processes.
+
 ## Distribution and licensing
 
 The source checkout includes `engine/`, `schemas/`, `registry/`, `templates/`, `references/`, `tests/` and its synthetic fixtures, the skill, npm manifests, and development configuration. Local workspaces, generated demos, installed packages, caches, environment files, credentials, and machine configuration are excluded. Save exports outside the repository or under the ignored root `exports/`.

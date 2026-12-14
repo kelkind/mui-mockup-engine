@@ -6,13 +6,13 @@ import {
   readdir,
   realpath,
   rm,
-  symlink,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { withMockLink } from "./mock-link.ts";
 import { publishExport, verifyDestination } from "../engine/export-files.ts";
 import {
   auditExportSources,
@@ -21,6 +21,11 @@ import {
 import { CommandError, type RunNpm } from "../engine/npm.ts";
 import { Workspaces } from "../engine/workspaces.ts";
 import { fakeNpm, installComponentFixtures } from "./fixtures.ts";
+
+vi.mock("node:fs/promises", async (original) => {
+  const fs = await original<typeof import("node:fs/promises")>();
+  return { ...fs, lstat: vi.fn(fs.lstat) };
+});
 
 let root: string;
 let workspaceRoot: string;
@@ -361,13 +366,14 @@ test("protects existing destinations, managed paths, traversal, and symlinked pa
     verifyDestination(root + "/outside/../traversed", workspaceRoot),
   ).rejects.toMatchObject({ code: "EXPORT_PATH" });
   const symlinked = join(root, "linked");
-  await symlink(outside, symlinked, "dir");
-  await expect(
-    verifyDestination(join(symlinked, "new"), workspaceRoot),
-  ).rejects.toMatchObject({ code: "EXPORT_PATH" });
-  await expect(
-    verifyDestination(symlinked, workspaceRoot),
-  ).rejects.toMatchObject({ code: "EXPORT_EXISTS" });
+  await withMockLink(symlinked, async () => {
+    await expect(
+      verifyDestination(join(symlinked, "new"), workspaceRoot),
+    ).rejects.toMatchObject({ code: "EXPORT_PATH" });
+    await expect(
+      verifyDestination(symlinked, workspaceRoot),
+    ).rejects.toMatchObject({ code: "EXPORT_EXISTS" });
+  });
   expect(await readdir(outside)).toEqual(["keep"]);
 });
 

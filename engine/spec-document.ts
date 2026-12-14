@@ -1,4 +1,4 @@
-import { open, stat as follow } from "node:fs/promises";
+import { lstat, open } from "node:fs/promises";
 import { join } from "node:path";
 import { mockupLimits, parseMockup, SpecError } from "./mockup.ts";
 import { CommandError } from "./npm.ts";
@@ -10,7 +10,7 @@ export async function boundedJsonText(
   code: string,
 ): Promise<string> {
   try {
-    if (!(await follow(path)).isFile())
+    if (!(await lstat(path)).isFile())
       throw new Error("Expected a regular file.");
     const handle = await open(path, "r");
     try {

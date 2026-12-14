@@ -1,20 +1,26 @@
 import {
   mkdtemp,
+  rename,
   readFile,
   readdir,
   rm,
-  symlink,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { withMockLink } from "./mock-link.ts";
 import {
   resolveWorkspaceDependencies,
   Workspaces,
 } from "../engine/workspaces.ts";
 import { CommandError } from "../engine/npm.ts";
 import { fakeNpm } from "./fixtures.ts";
+
+vi.mock("node:fs/promises", async (original) => {
+  const fs = await original<typeof import("node:fs/promises")>();
+  return { ...fs, lstat: vi.fn(fs.lstat), rename: vi.fn(fs.rename) };
+});
 
 let root: string;
 beforeEach(async () => {
@@ -106,14 +112,50 @@ test.each([
 });
 
 test("rejects symlink workspaces", async () => {
-  await symlink(tmpdir(), join(root, "linked"), "dir");
-  const workspaces = new Workspaces(root, fakeNpm());
-  await expect(workspaces.inspect("linked")).rejects.toMatchObject({
-    code: "INVALID_WORKSPACE",
+  await withMockLink(join(root, "linked"), async () => {
+    const workspaces = new Workspaces(root, fakeNpm());
+    await expect(workspaces.inspect("linked")).rejects.toMatchObject({
+      code: "INVALID_WORKSPACE",
+    });
+    await expect(workspaces.init("linked")).rejects.toMatchObject({
+      code: "WORKSPACE_EXISTS",
+    });
   });
-  await expect(workspaces.init("linked")).rejects.toMatchObject({
-    code: "WORKSPACE_EXISTS",
-  });
+});
+
+test("identifies the exact denied initialization rename without retrying", async () => {
+  const destination = join(root, "blocked");
+  const mock = vi.mocked(rename);
+  const original = mock.getMockImplementation()!;
+  mock.mockClear();
+  await mock.withImplementation(
+    async (from, to) => {
+      if (to !== destination) return original(from, to);
+      throw Object.assign(new Error("operation not permitted"), {
+        code: "EPERM",
+        syscall: "rename",
+        path: from,
+        dest: to,
+      });
+    },
+    async () => {
+      await expect(
+        new Workspaces(root, fakeNpm()).init("blocked", "5"),
+      ).rejects.toMatchObject({
+        code: "EPERM",
+        message: expect.stringContaining("publish staged workspace by rename"),
+        detail: expect.stringMatching(/rename \[EPERM\].*project-.* -> /),
+      });
+    },
+  );
+  expect(mock.mock.calls.filter(([, to]) => to === destination)).toHaveLength(
+    1,
+  );
+  expect(rename).toHaveBeenCalledWith(
+    expect.stringContaining(join(root, ".init-blocked")),
+    destination,
+  );
+  expect(await readdir(root)).toEqual([]);
 });
 
 test("cleans staging after an npm installation failure", async () => {

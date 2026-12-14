@@ -8,7 +8,6 @@ import {
   readdir,
   rename,
   rm,
-  symlink,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -39,7 +38,13 @@ import { renderingPackage, setupRendering } from "../engine/render-setup.ts";
 import type { Dependencies } from "../engine/resolution.ts";
 import { Workspaces } from "../engine/workspaces.ts";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { withMockLink } from "./mock-link.ts";
 import { fakeNpm, installComponentFixtures } from "./fixtures.ts";
+
+vi.mock("node:fs/promises", async (original) => {
+  const fs = await original<typeof import("node:fs/promises")>();
+  return { ...fs, lstat: vi.fn(fs.lstat) };
+});
 
 let root: string;
 let project: string;
@@ -435,10 +440,10 @@ test("rejects symlinked rendering roots and reports unsupported manifests", asyn
   const output = join(project, "renders");
   const outside = join(root, "outside");
   await mkdir(outside);
-  await symlink(outside, output, "dir");
-  await expect(render()).rejects.toMatchObject({ code: "RENDER_PATH" });
+  await withMockLink(output, async () => {
+    await expect(render()).rejects.toMatchObject({ code: "RENDER_PATH" });
+  });
   expect(await readdir(outside)).toEqual([]);
-  await rm(output);
   await render();
   await writeFile(join(output, "manifest.json"), '{"schemaVersion":2}');
   expect(await inspect()).toMatchObject({

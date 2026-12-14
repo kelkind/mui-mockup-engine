@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { fork } from "node:child_process";
 import { once } from "node:events";
 import { createInterface } from "node:readline";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -29,18 +29,20 @@ const demos = new Map<string, Buffer>();
 
 async function verifyForeground(name: string) {
   const cli = fileURLToPath(new URL("../engine/cli.js", import.meta.url));
-  const child = spawn(
-    process.execPath,
-    [cli, "preview", name, "--screen", "invite"],
-    {
-      env: { ...process.env, MUI_WORKSPACES_DIR: root },
-      stdio: ["ignore", "pipe", "pipe"],
-    },
-  );
-  const exited = once(child, "exit");
-  const stream = createInterface({ input: child.stdout });
+  // Windows can terminate a child directly on kill("SIGTERM"). Ask the CLI
+  // to take its graceful SIGINT path so it awaits the Vite worker and cleanup.
+  const shutdown = `data:text/javascript,${encodeURIComponent(
+    'process.once("message", () => { process.channel?.unref(); process.emit("SIGINT"); });',
+  )}`;
+  const child = fork(cli, ["preview", name, "--screen", "invite"], {
+    execArgv: ["--import", shutdown],
+    env: { ...process.env, MUI_WORKSPACES_DIR: root },
+    stdio: ["ignore", "pipe", "pipe", "ipc"],
+  });
+  const exited = once(child, "close");
+  const stream = createInterface({ input: child.stdout! });
   let stderr = "";
-  child.stderr.on("data", (chunk) => {
+  child.stderr!.on("data", (chunk) => {
     stderr += String(chunk);
   });
   let url: string | undefined;
@@ -58,9 +60,14 @@ async function verifyForeground(name: string) {
     assert.equal((await fetch(url)).status, 200);
   } finally {
     stream.close();
-    child.kill("SIGTERM");
-    const [code] = await exited;
-    assert.equal(code, 0, stderr);
+    if (child.connected) child.send("stop");
+    const timeout = setTimeout(() => child.kill("SIGTERM"), 15000);
+    try {
+      const [code] = await exited;
+      assert.equal(code, 0, stderr);
+    } finally {
+      clearTimeout(timeout);
+    }
   }
   if (url) await assert.rejects(fetch(url));
 }

@@ -7,7 +7,6 @@ import {
   readdir,
   rename,
   rm,
-  symlink,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -15,6 +14,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { format } from "prettier";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { linkMetadata } from "./mock-link.ts";
 import { hash, parseManifest } from "../engine/generation-manifest.ts";
 import { parseMockup, type MockupNode } from "../engine/mockup.ts";
 import {
@@ -28,7 +28,7 @@ import { fakeNpm, installComponentFixtures } from "./fixtures.ts";
 
 vi.mock("node:fs/promises", async (original) => {
   const real = await original<typeof import("node:fs/promises")>();
-  return { ...real, rename: vi.fn(real.rename) };
+  return { ...real, rename: vi.fn(real.rename), readdir: vi.fn(real.readdir) };
 });
 
 const screen = (id: string, root: MockupNode) => ({
@@ -357,11 +357,24 @@ test("rejects unsupported or missing manifests and never follows generated symli
   await writeFile(manifestPath, original);
   const outside = join(root, "outside");
   await writeFile(outside, "outside contents");
-  await rm(join(output, "index.ts"));
-  await symlink(outside, join(output, "index.ts"));
-  await expect(generate(true)).rejects.toMatchObject({
-    code: "GENERATION_UNTRACKED",
-  });
+  const entries = await realFs.readdir(output, { withFileTypes: true });
+  linkMetadata(entries.find(({ name }) => name === "index.ts")!);
+  await vi
+    .mocked(readdir)
+    .withImplementation(
+      ((...args: Parameters<typeof readdir>) =>
+        args[0] === output &&
+        args[1] &&
+        typeof args[1] === "object" &&
+        args[1].withFileTypes
+          ? Promise.resolve(entries)
+          : realFs.readdir(...args)) as typeof readdir,
+      async () => {
+        await expect(generate(true)).rejects.toMatchObject({
+          code: "GENERATION_UNTRACKED",
+        });
+      },
+    );
   expect(await readFile(outside, "utf8")).toBe("outside contents");
 });
 

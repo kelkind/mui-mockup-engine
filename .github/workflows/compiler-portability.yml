@@ -28,7 +28,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: npx --no-install vitest run tests/workspace-types.test.ts tests/filesystem-paths.test.ts tests/npm-process.test.ts
+      - run: npm run test:restricted
       - run: npm run test:themes:integration
       - run: npm run test:generation:integration
 
@@ -50,7 +50,6 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx --no-install playwright install chromium
-      - run: npx --no-install vitest run tests/restricted-filesystem.test.ts
       - run: node --require ./tests/fixtures/deny-symlinks.cjs dist/tests/themes.integration.js
       - run: node --require ./tests/fixtures/deny-symlinks.cjs dist/tests/generation.integration.js
       - run: node --require ./tests/fixtures/deny-symlinks.cjs dist/tests/revisions.integration.js

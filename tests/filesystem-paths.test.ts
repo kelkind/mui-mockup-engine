@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, posix, win32 } from "node:path";
 import { expect, test, vi } from "vitest";
@@ -56,31 +56,31 @@ test.each([
   ).resolves.toMatchObject({ relative, inside: false });
 });
 
-test.skipIf(process.platform === "win32")(
-  "native realpath accepts a local file and rejects a symlink escape",
-  async () => {
-    const root = await mkdtemp(join(tmpdir(), "package containment "));
-    try {
-      const directory = join(root, "package");
-      const entry = join(directory, "entry.js");
-      const outside = join(root, "outside.js");
-      const escaped = join(directory, "escape.js");
-      await mkdir(directory);
-      await writeFile(entry, "");
-      await writeFile(outside, "");
-      await symlink(outside, escaped);
-      await expect(
-        canonicalContainment(directory, entry),
-      ).resolves.toMatchObject({ inside: true });
-      await expect(
-        canonicalContainment(directory, escaped),
-      ).resolves.toMatchObject({
-        resolvedEntry: escaped,
-        relative: "../outside.js",
-        inside: false,
-      });
-    } finally {
-      await rm(root, { recursive: true, force: true });
-    }
-  },
-);
+test("canonical containment rejects a path resolved outside despite a nested input path", async () => {
+  const packageRoot = "/workspace/package";
+  const link = "/workspace/package/escape.js";
+  const canonicalize = async (path: string) =>
+    path === link ? "/workspace/outside.js" : path;
+  await expect(
+    canonicalContainment(packageRoot, link, canonicalize, posix),
+  ).resolves.toMatchObject({
+    resolvedEntry: link,
+    relative: "../outside.js",
+    inside: false,
+  });
+});
+
+test("native realpath accepts a real file inside a package", async () => {
+  const root = await mkdtemp(join(tmpdir(), "package containment "));
+  try {
+    const directory = join(root, "package");
+    const entry = join(directory, "entry.js");
+    await mkdir(directory);
+    await writeFile(entry, "");
+    await expect(canonicalContainment(directory, entry)).resolves.toMatchObject(
+      { inside: true },
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

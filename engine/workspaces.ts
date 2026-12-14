@@ -10,6 +10,7 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { describeFailure } from "./system-errors.ts";
 import { stat, readRegular, jsonObject } from "./workspace-files.ts";
 import { readLock, readWorkspacePins } from "./workspace-pins.ts";
 import { CommandError, installFlags, type RunNpm } from "./npm.ts";
@@ -101,6 +102,29 @@ export async function resolveWorkspaceDependencies(
   }
 }
 
+function initializationFailure(
+  error: unknown,
+  operation: string,
+  path: string,
+) {
+  if (error instanceof CommandError) {
+    if (error.code === "WORKSPACE_EXISTS") return error;
+    return new CommandError(
+      error.code,
+      error.message,
+      [`Workspace initialization: ${operation} at ${path}.`, error.detail]
+        .filter(Boolean)
+        .join("\n"),
+    );
+  }
+  const code = (error as NodeJS.ErrnoException)?.code ?? "WORKSPACE_INIT";
+  return new CommandError(
+    code,
+    `Workspace initialization failed while attempting to ${operation}.`,
+    describeFailure(error, operation, path),
+  );
+}
+
 export class Workspaces {
   private readonly root: string;
 
@@ -143,8 +167,13 @@ export class Workspaces {
   async init(name: string, selector = "latest"): Promise<Workspace> {
     validateName(name);
     validateSelector(selector);
-    if (!(await this.rootExists())) await mkdir(this.root, { recursive: true });
-    await this.rootExists();
+    try {
+      if (!(await this.rootExists()))
+        await mkdir(this.root, { recursive: true });
+      await this.rootExists();
+    } catch (error) {
+      throw initializationFailure(error, "prepare workspace root", this.root);
+    }
     const destination = join(this.root, name);
     const reservation = join(this.root, `.init-${name}`);
     const duplicate = () =>
@@ -152,27 +181,50 @@ export class Workspaces {
         "WORKSPACE_EXISTS",
         `Workspace "${name}" already exists or is being initialized.`,
       );
-    if (await stat(destination)) throw duplicate();
+    try {
+      if (await stat(destination)) throw duplicate();
+    } catch (error) {
+      throw initializationFailure(
+        error,
+        "check workspace destination",
+        destination,
+      );
+    }
     try {
       await mkdir(reservation);
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "EEXIST") throw duplicate();
-      throw error;
+      throw initializationFailure(
+        error,
+        "reserve workspace staging",
+        reservation,
+      );
     }
 
+    let step = "check workspace destination";
+    let path = destination;
+    let failure: CommandError | undefined;
     try {
       if (await stat(destination)) throw duplicate();
+      step = "create staged workspace";
+      path = reservation;
       const stage = await mkdtemp(join(reservation, "project-"));
+      path = stage;
+      step = "resolve pinned dependencies";
       const { dependencies, npmVersion } = await resolveDependencies(
         selector,
         this.npm,
       );
+      step = "write staged package manifest";
       await writeManifest(stage, dependencies);
+      step = "install pinned dependencies";
       await this.npm(
         ["install", "--package-lock=true", ...installFlags],
         stage,
       );
+      step = "verify staged dependency lockfile";
       await readLock(join(stage, "package-lock.json"), dependencies);
+      step = "inspect staged node_modules";
       if (!(await stat(join(stage, "node_modules")))?.isDirectory()) {
         throw new CommandError(
           "NPM_ERROR",
@@ -190,13 +242,38 @@ export class Workspaces {
         npmVersion,
         createdAt: new Date().toISOString(),
       };
+      step = "initialize and validate the default theme";
       await manageTheme(stage, workspace.resolvedMui, { action: "reset" });
+      step = "write workspace metadata";
       await writeJson(join(stage, "workspace.json"), workspace);
+      step = "check workspace destination";
+      path = destination;
       if (await stat(destination)) throw duplicate();
+      step = "publish staged workspace by rename";
+      path = `${stage} -> ${destination}`;
       await rename(stage, destination);
       return workspace;
+    } catch (error) {
+      failure = initializationFailure(error, step, path);
+      throw failure;
     } finally {
-      await rm(reservation, { recursive: true, force: true });
+      try {
+        await rm(reservation, { recursive: true, force: true });
+      } catch (error) {
+        const cleanup = initializationFailure(
+          error,
+          "remove staging",
+          reservation,
+        );
+        if (!failure) throw cleanup;
+        throw new CommandError(
+          failure.code,
+          failure.message,
+          [failure.detail, cleanup.message, cleanup.detail]
+            .filter(Boolean)
+            .join("\n"),
+        );
+      }
     }
   }
 

@@ -5,13 +5,13 @@ import {
   readFile,
   readdir,
   rm,
-  symlink,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { withMockLink } from "./mock-link.ts";
 import {
   mockupLimits,
   parseMockup,
@@ -21,6 +21,11 @@ import {
 import { components, componentEntry } from "../registry/components.ts";
 import { Workspaces } from "../engine/workspaces.ts";
 import { fakeNpm, installComponentFixtures } from "./fixtures.ts";
+
+vi.mock("node:fs/promises", async (original) => {
+  const fs = await original<typeof import("node:fs/promises")>();
+  return { ...fs, lstat: vi.fn(fs.lstat) };
+});
 
 const demo = (root: MockupNode) => ({
   schemaVersion: 1,
@@ -433,11 +438,22 @@ test("detects missing declarations and rejects a symlinked specification directo
   });
   const outside = join(scratch, "outside");
   await mkdir(outside);
-  await symlink(outside, join(project, "spec"), "dir");
-  await expect(
-    workspaces.spec("demo", { action: "inspect" }),
-  ).rejects.toMatchObject({ code: "SPEC_ENVIRONMENT" });
+  await withMockLink(join(project, "spec"), async () => {
+    await expect(
+      workspaces.spec("demo", { action: "inspect" }),
+    ).rejects.toMatchObject({ code: "SPEC_ENVIRONMENT" });
+  });
   expect(await readdir(outside)).toEqual([]);
+});
+
+test("rejects a linked specification as JSON input", async () => {
+  await workspaces.init("demo");
+  const file = join(scratch, "linked.json");
+  await withMockLink(file, async () => {
+    await expect(
+      workspaces.spec("demo", { action: "validate", file }),
+    ).rejects.toMatchObject({ code: "SPEC_ENVIRONMENT" });
+  });
 });
 
 test("CLI returns JSON results and actionable error diagnostics", async () => {

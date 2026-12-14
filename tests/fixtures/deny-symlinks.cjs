@@ -20,3 +20,5 @@ fs.promises.symlink = async (target, path) => {
   throw denied(target, path);
 };
 syncBuiltinESMExports();
+
+globalThis[Symbol.for("mui.mockup.symlink-denial")] = true;

@@ -6,13 +6,13 @@ import {
   readdir,
   rename,
   rm,
-  symlink,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { withMockLink } from "./mock-link.ts";
 import { hash } from "../engine/generation-manifest.ts";
 import { parseMockup, type Mockup, type MockupNode } from "../engine/mockup.ts";
 import { analyzeRevision } from "../engine/revision-diff.ts";
@@ -28,7 +28,7 @@ import { fakeNpm, installComponentFixtures } from "./fixtures.ts";
 
 vi.mock("node:fs/promises", async (original) => {
   const real = await original<typeof import("node:fs/promises")>();
-  return { ...real, rename: vi.fn(real.rename) };
+  return { ...real, rename: vi.fn(real.rename), lstat: vi.fn(real.lstat) };
 });
 const realFs =
   await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
@@ -605,11 +605,11 @@ test("detects external accepted modifications, altered snapshots, and unsafe his
   await expect(
     workspaces.revision("demo", { action: "history" }),
   ).rejects.toMatchObject({ code: "REVISION_HISTORY" });
-  await rm(archived);
-  await symlink(initialFile, archived);
-  await expect(
-    workspaces.revision("demo", { action: "restore", id: record!.id }),
-  ).rejects.toMatchObject({ code: "INVALID_WORKSPACE" });
+  await withMockLink(archived, async () => {
+    await expect(
+      workspaces.revision("demo", { action: "restore", id: record!.id }),
+    ).rejects.toMatchObject({ code: "INVALID_WORKSPACE" });
+  });
 });
 
 test("competing patches from the same base publish a single successor", async () => {
