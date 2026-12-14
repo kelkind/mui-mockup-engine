@@ -56,6 +56,8 @@ npm run --silent cli -- theme reset checkout
 
 `validate` leaves workspace files untouched. `apply` accepts a user-selected JSON file from inside or outside the workspace and writes only to the workspace. `reset` applies `{}`. `generate` validates the stored JSON and replaces only the derived source. The generated source imports `createTheme` and `ThemeOptions` from `@mui/material/styles` and exports `themeOptions` and `theme`. Future React exports can include the module directly and pass `theme` to MUI's `ThemeProvider`. Generation preserves parsed property and array order, since the order of style entries can affect CSS. Whitespace in the input does not affect output.
 
+Native validation runs a shell-free Node worker from the installed engine and resolves MUI from the workspace package manifest. Resolution and filesystem permission errors report the failing operation and path as theme environment errors. Configuration rejections from native MUI are theme runtime errors.
+
 ## Lifecycle and recovery
 
 New workspaces validate and stage the default theme as part of initialization. For older workspaces, inspection reports `uninitialized` when both files are absent. Apply or reset explicitly initializes them. Validate can run before initialization, and generate requires existing authoritative JSON.

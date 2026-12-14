@@ -4,6 +4,7 @@ import {
   mkdtemp,
   readFile,
   readdir,
+  realpath,
   rm,
   symlink,
   writeFile,
@@ -206,6 +207,36 @@ test("a pending write is detectable and blocks overlapping writers", async () =>
   );
   await workspaces.theme("demo", { action: "generate" });
   expect(await readFile(source)).toEqual(committed);
+  expect(await readFile(join(project, "theme.json"), "utf8")).toBe("{}\n");
+});
+
+test("reports native theme filesystem permissions separately from invalid options", async () => {
+  await workspaces.init("demo");
+  const entry = join(
+    project,
+    "node_modules",
+    "@mui",
+    "material",
+    "styles",
+    "index.js",
+  );
+  await writeFile(
+    entry,
+    `
+    exports.createTheme = () => {
+      throw Object.assign(new Error("blocked by policy"), {
+        code: "EPERM", syscall: "open", path: __filename
+      });
+    };
+  `,
+  );
+  const file = await candidate("restricted-theme", "{}");
+  await expect(
+    workspaces.theme("demo", { action: "apply", file }),
+  ).rejects.toMatchObject({
+    code: "THEME_ENVIRONMENT",
+    detail: expect.stringContaining(`open [EPERM] at ${await realpath(entry)}`),
+  });
   expect(await readFile(join(project, "theme.json"), "utf8")).toBe("{}\n");
 });
 

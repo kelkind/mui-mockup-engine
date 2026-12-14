@@ -1,6 +1,7 @@
 import type { Server } from "node:http";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { describeFailure } from "./system-errors.ts";
 
 type Serving = { httpServer: Server; close(): Promise<void> };
 type WorkspaceVite = {
@@ -68,8 +69,11 @@ try {
     throw new Error("Preview did not bind to loopback");
   process.send?.({ port: address.port });
 } catch (error) {
-  process.send?.({ error: String(error) }, () => {
-    void stop();
-  });
+  process.send?.(
+    { error: describeFailure(error, "build or serve Vite preview", temporary) },
+    () => {
+      void stop();
+    },
+  );
   if (!process.send) await stop();
 }

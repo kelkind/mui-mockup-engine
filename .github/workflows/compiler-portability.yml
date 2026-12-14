@@ -27,3 +27,26 @@ jobs:
       - run: npx --no-install vitest run tests/workspace-types.test.ts
       - run: npm run test:themes:integration
       - run: npm run test:generation:integration
+
+  restricted-windows:
+    runs-on: windows-latest
+    env:
+      MUI_COMPILER_SELECTOR: "5.15.5"
+      MUI_REVISION_SELECTOR: "5.15.5"
+      MUI_EXPORT_SELECTOR: "5.15.5"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26.5.0"
+      - run: npm ci
+      - run: npm run build
+      - run: npx --no-install playwright install chromium
+      - run: npx --no-install vitest run tests/restricted-filesystem.test.ts
+      - run: node --require ./tests/fixtures/deny-symlinks.cjs dist/tests/themes.integration.js
+      - run: node --require ./tests/fixtures/deny-symlinks.cjs dist/tests/generation.integration.js
+      - run: node --require ./tests/fixtures/deny-symlinks.cjs dist/tests/revisions.integration.js
+      - run: node --require ./tests/fixtures/deny-symlinks.cjs dist/tests/export.integration.js

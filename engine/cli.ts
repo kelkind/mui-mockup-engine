@@ -1,3 +1,4 @@
+import { isSystemFailure } from "./system-errors.ts";
 import type { ExportMode } from "./export-source.ts";
 import { CommandError, runNpm } from "./npm.ts";
 import { RenderError } from "./browser-render.ts";
@@ -351,7 +352,12 @@ async function main([command, ...args]: string[]): Promise<void> {
 }
 
 main(process.argv.slice(2)).catch((error: unknown) => {
-  const code = error instanceof CommandError ? error.code : "SYSTEM_ERROR";
+  const code =
+    error instanceof CommandError
+      ? error.code
+      : isSystemFailure(error)
+        ? ((error as NodeJS.ErrnoException).code ?? "SYSTEM_ERROR")
+        : "SYSTEM_ERROR";
   const message = error instanceof Error ? error.message : String(error);
   const detail = error instanceof CommandError ? error.detail : undefined;
   const diagnostics =

@@ -1,9 +1,10 @@
-import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { fork, type ChildProcess } from "node:child_process";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
+import { describeFailure } from "./system-errors.ts";
 import { interactivePreviewEntry } from "./interactive-preview.ts";
 import { currentGeneration } from "./generation.ts";
 import type { GeneratedScreen } from "./generation-manifest.ts";
@@ -215,7 +216,16 @@ export async function startPreview(
     );
   }
   const files = await previewFiles(workspace, snapshot, screens, instrument);
-  const temporary = await mkdtemp(join(workspace, ".preview-"));
+  // The snapshot uses the workspace's ancestor node_modules through normal
+  // module resolution. Its root and served output remain inside this directory.
+  const prefix = join(workspace, ".preview-");
+  const temporary = await mkdtemp(prefix).catch((error) => {
+    throw new CommandError(
+      "RENDER_SERVER",
+      "Unable to create the isolated Vite preview directory.",
+      describeFailure(error, "mkdtemp", prefix),
+    );
+  });
   let worker: ChildProcess | undefined;
   let exit: Promise<void> | undefined;
   const close = async () => {
@@ -243,11 +253,6 @@ export async function startPreview(
     await mkdir(join(temporary, "src", "generated", "screens"), {
       recursive: true,
     });
-    await symlink(
-      join(workspace, "node_modules"),
-      join(temporary, "node_modules"),
-      "junction",
-    );
     await writeFile(
       join(temporary, "tsconfig.json"),
       JSON.stringify({
@@ -337,11 +342,16 @@ export async function startPreview(
     signal?.throwIfAborted();
     return { url, close };
   } catch (error) {
-    await close();
+    let detail = describeFailure(error, "start preview", temporary);
+    try {
+      await close();
+    } catch (cleanupError) {
+      detail += `\n${describeFailure(cleanupError, "remove preview", temporary)}`;
+    }
     throw new CommandError(
       "RENDER_SERVER",
       "Unable to build or start the isolated Vite preview.",
-      String(error),
+      detail,
     );
   }
 }

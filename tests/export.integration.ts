@@ -111,7 +111,7 @@ async function build(path: string) {
 
 try {
   for (const selector of selectors) {
-    const name = `mui-${selector}`;
+    const name = `mui-${selector.replaceAll(".", "-")}`;
     const dark = selector === "latest";
     const workspace = await workspaces.init(name, selector);
     const path = join(workspaceRoot, name);

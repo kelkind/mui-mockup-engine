@@ -1,6 +1,8 @@
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import ts from "typescript";
+import { describeFailure } from "./system-errors.ts";
 import { CommandError } from "./npm.ts";
 import {
   assertCompilerSources,
@@ -11,30 +13,12 @@ import { themeJson, themeSource, type ThemeConfig } from "./theme-config.ts";
 
 const styles = "@mui/material/styles";
 
-const runtime = `
-const { readFileSync, realpathSync } = require("node:fs");
-const { relative, isAbsolute } = require("node:path");
-const config = JSON.parse(readFileSync(0, "utf8"));
-let createTheme;
-try {
-  const entry = realpathSync(require.resolve("@mui/material/styles"));
-  const local = relative(process.argv[1], entry);
-  if (!local || local.startsWith("..") || isAbsolute(local)) {
-    throw new Error("MUI styles resolved outside the installed workspace package");
-  }
-  ({ createTheme } = require(entry));
-  if (typeof createTheme !== "function") throw new Error("Missing MUI createTheme export");
-} catch (error) {
-  console.error(error);
-  process.exit(2);
-}
-try {
-  createTheme(config);
-} catch (error) {
-  console.error(error);
-  process.exit(3);
-}
-`;
+const worker = fileURLToPath(
+  new URL(
+    import.meta.url.endsWith(".ts") ? "./theme-worker.ts" : "./theme-worker.js",
+    import.meta.url,
+  ),
+);
 
 export async function validateInstalledTheme(
   workspace: string,
@@ -48,7 +32,7 @@ export async function validateInstalledTheme(
     throw new CommandError(
       "THEME_ENVIRONMENT",
       "Cannot verify pinned MUI. Restore workspace dependencies.",
-      String(error),
+      describeFailure(error, "verify installed MUI", workspace),
     );
   }
 
@@ -84,18 +68,14 @@ export async function validateInstalledTheme(
     );
   }
 
-  const result = spawnSync(
-    process.execPath,
-    ["--input-type=commonjs", "-e", runtime, mui],
-    {
-      cwd: workspace,
-      input: themeJson(config),
-      encoding: "utf8",
-      maxBuffer: 1024 * 1024,
-      timeout: 15_000,
-      env: { ...process.env, NODE_OPTIONS: "", NODE_PATH: "" },
-    },
-  );
+  const result = spawnSync(process.execPath, [worker, workspace, mui], {
+    cwd: workspace,
+    input: themeJson(config),
+    encoding: "utf8",
+    maxBuffer: 1024 * 1024,
+    timeout: 15_000,
+    env: { ...process.env, NODE_OPTIONS: "", NODE_PATH: "" },
+  });
   if (result.status !== 0) {
     const failedConstruction = result.status === 3;
     throw new CommandError(
@@ -103,10 +83,11 @@ export async function validateInstalledTheme(
       failedConstruction
         ? "Native MUI createTheme rejected the configuration."
         : "Unable to execute native MUI createTheme. Check workspace dependencies.",
-      result.error?.message ||
-        result.stderr?.trim() ||
-        result.signal ||
-        undefined,
+      result.error
+        ? describeFailure(result.error, "spawn theme worker", worker) +
+            ` (working directory: ${workspace})`
+        : result.stderr?.trim() ||
+            `Theme worker at ${worker} exited with ${result.signal ?? result.status} (working directory: ${workspace}).`,
     );
   }
   return result.stderr.trim() ? [result.stderr.trim()] : [];

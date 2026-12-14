@@ -27,8 +27,11 @@ async function tree(path: string): Promise<Record<string, string>> {
 }
 
 try {
-  for (const selector of ["5", "7", "latest"]) {
-    const name = `mui-${selector}`;
+  const selectors = process.env.MUI_REVISION_SELECTOR
+    ? [process.env.MUI_REVISION_SELECTOR]
+    : ["5", "7", "latest"];
+  for (const selector of selectors) {
+    const name = `mui-${selector.replaceAll(".", "-")}`;
     const workspace = await workspaces.init(name, selector);
     const path = join(root, name);
     await workspaces.rendering(name, { action: "setup" });
@@ -151,7 +154,7 @@ try {
         operations: [versionOperation],
       }),
     );
-    if (selector === "5")
+    if (workspace.resolvedMui.startsWith("5."))
       await assert.rejects(
         workspaces.revision(name, { action: "apply", file: bad }),
         { code: "SPEC_TYPE" },
