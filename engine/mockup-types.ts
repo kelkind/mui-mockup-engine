@@ -27,7 +27,6 @@ export async function validateScreenSources(
     (item) =>
       [join(workspace, "src", "generated", item.screen.file), item] as const,
   );
-  const mapped = new Map(paths);
   const sources = new Map([
     ...extra,
     ...paths.map(([path, item]) => [path, item.source] as const),
@@ -44,6 +43,9 @@ export async function validateScreenSources(
     dependencies,
     entries,
     sources,
+  );
+  const mapped = new Map(
+    paths.map(([path, item]) => [model.pathKey(path), item]),
   );
   const availability = new Map(
     entries.map((entry) => [entry.id, model.status(entry)]),
@@ -78,7 +80,8 @@ export async function validateScreenSources(
     locations.map((location) => [location.node.id, location]),
   );
   const errors = ts.getPreEmitDiagnostics(model.program).map((diagnostic) => {
-    const item = diagnostic.file && mapped.get(diagnostic.file.fileName);
+    const item =
+      diagnostic.file && mapped.get(model.pathKey(diagnostic.file.fileName));
     const offset = diagnostic.start;
     const range =
       offset === undefined

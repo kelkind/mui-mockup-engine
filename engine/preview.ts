@@ -17,6 +17,7 @@ import { readWorkspacePins } from "./workspace-pins.ts";
 import {
   includesPath,
   installedPackage,
+  assertCompilerSources,
   workspaceCompiler,
 } from "./workspace-types.ts";
 
@@ -157,7 +158,9 @@ async function previewFiles(
       ([path, text]) => [join(src, "generated", path), text] as const,
     ),
   ]);
-  const diagnostics = ts.getPreEmitDiagnostics(compiler.program(files));
+  const program = compiler.program(files);
+  assertCompilerSources(program, "RENDER_PREVIEW_TYPE");
+  const diagnostics = ts.getPreEmitDiagnostics(program);
   if (diagnostics.length)
     throw new CommandError(
       "RENDER_PREVIEW_TYPE",

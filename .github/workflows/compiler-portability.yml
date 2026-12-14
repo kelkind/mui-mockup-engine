@@ -1,0 +1,29 @@
+name: Compiler portability
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compiler:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      MUI_COMPILER_SELECTOR: "5.15.5"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26.5.0"
+      - run: npm ci
+      - run: npm run build
+      - run: npx --no-install vitest run tests/workspace-types.test.ts
+      - run: npm run test:themes:integration
+      - run: npm run test:generation:integration

@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { runNpm } from "../engine/npm.ts";
 import { Workspaces } from "../engine/workspaces.ts";
 
-const root = await mkdtemp(join(tmpdir(), "mui-themes-integration-"));
+const root = await mkdtemp(join(tmpdir(), "mui themes integration-"));
 const workspaces = new Workspaces(root, runNpm);
 const fixture = (name: string) =>
   fileURLToPath(
@@ -27,8 +27,11 @@ try {
     '{"components":{"MuiButton":{"defaultProps":{"loading":true}}}}',
   );
 
-  for (const selector of ["5", "7", "latest"]) {
-    const name = `mui-${selector}`;
+  const selectors = process.env.MUI_COMPILER_SELECTOR
+    ? [process.env.MUI_COMPILER_SELECTOR]
+    : ["5", "5.15.5", "7", "latest"];
+  for (const selector of selectors) {
+    const name = `mui-${selector.replaceAll(".", "-")}`;
     const workspace = await workspaces.init(name, selector);
     const path = join(root, name);
     const manifest = await readFile(join(path, "package.json"));
@@ -58,7 +61,7 @@ try {
       workspaces.theme(name, { action: "apply", file: invalidColor }),
       { code: "THEME_RUNTIME" },
     );
-    if (selector === "5") {
+    if (selector === "5" || selector.startsWith("5.")) {
       await assert.rejects(
         workspaces.theme(name, { action: "validate", file: loading }),
         { code: "THEME_TYPE" },

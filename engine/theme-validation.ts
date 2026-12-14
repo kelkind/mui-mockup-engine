@@ -2,7 +2,11 @@ import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import ts from "typescript";
 import { CommandError } from "./npm.ts";
-import { installedPackage, workspaceCompiler } from "./workspace-types.ts";
+import {
+  assertCompilerSources,
+  installedPackage,
+  workspaceCompiler,
+} from "./workspace-types.ts";
 import { themeJson, themeSource, type ThemeConfig } from "./theme-config.ts";
 
 const styles = "@mui/material/styles";
@@ -58,6 +62,7 @@ export async function validateInstalledTheme(
   }
 
   const program = compiler.program(themeSource(config));
+  assertCompilerSources(program, "THEME_ENVIRONMENT");
   const diagnostics = ts.getPreEmitDiagnostics(program);
   if (diagnostics.length) {
     const detail = diagnostics

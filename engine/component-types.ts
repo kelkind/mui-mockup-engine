@@ -8,7 +8,11 @@ import {
 } from "../registry/components.ts";
 import { CommandError } from "./npm.ts";
 import type { Dependencies } from "./resolution.ts";
-import { installedPackage, workspaceCompiler } from "./workspace-types.ts";
+import {
+  assertCompilerSources,
+  installedPackage,
+  workspaceCompiler,
+} from "./workspace-types.ts";
 
 export type Availability = "available" | "unavailable" | "unknown";
 
@@ -28,7 +32,8 @@ export async function inspectDeclarations(
   if (source !== undefined) {
     needed.add("react");
     needed.add("@types/react");
-    if (source.has(join(workspace, "src", "theme.ts")))
+    const theme = compiler.pathKey(join(workspace, "src", "theme.ts"));
+    if ([...source.keys()].some((name) => compiler.pathKey(name) === theme))
       needed.add("@mui/material");
   }
   await Promise.all(
@@ -80,6 +85,7 @@ export async function inspectDeclarations(
         )
         .join("\n"),
   );
+  assertCompilerSources(program, "SPEC_ENVIRONMENT");
   const checker = program.getTypeChecker();
   const symbols = new Map<string, Map<string, ts.Symbol>>();
   const input = program.getSourceFile(file);
@@ -169,7 +175,7 @@ export async function inspectDeclarations(
     }
     return { availability: "available", symbol };
   }
-  return { program, checker, input, status };
+  return { program, checker, input, status, pathKey: compiler.pathKey };
 }
 
 function literal(
@@ -220,7 +226,10 @@ function advisoryProps(
       group.symbols.push(prop);
       group.mui ||=
         prop.declarations?.some((declaration) =>
-          declaration.getSourceFile().fileName.includes("/@mui/"),
+          declaration
+            .getSourceFile()
+            .fileName.replaceAll("\\", "/")
+            .includes("/@mui/"),
         ) ?? false;
       found.set(name, group);
     }

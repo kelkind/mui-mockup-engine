@@ -10,15 +10,18 @@ import { parseMockup } from "../engine/mockup.ts";
 import { runNpm } from "../engine/npm.ts";
 import { Workspaces } from "../engine/workspaces.ts";
 
-const root = await mkdtemp(join(tmpdir(), "mui-generation-integration-"));
+const root = await mkdtemp(join(tmpdir(), "mui generation integration-"));
 const workspaces = new Workspaces(root, runNpm);
 const fixture = (path: string) =>
   fileURLToPath(new URL(`../../tests/fixtures/${path}`, import.meta.url));
 const tsc = createRequire(import.meta.url).resolve("typescript/bin/tsc");
 
 try {
-  for (const selector of ["5", "7", "latest"]) {
-    const name = `mui-${selector}`;
+  const selectors = process.env.MUI_COMPILER_SELECTOR
+    ? [process.env.MUI_COMPILER_SELECTOR]
+    : ["5", "5.15.5", "7", "latest"];
+  for (const selector of selectors) {
+    const name = `mui-${selector.replaceAll(".", "-")}`;
     const workspace = await workspaces.init(name, selector);
     const path = join(root, name);
     await workspaces.theme(name, {
@@ -29,7 +32,7 @@ try {
     const document = parseMockup(
       await readFile(fixture("mockups/employee-directory.json"), "utf8"),
     );
-    const legacy = selector === "5";
+    const legacy = selector === "5" || selector.startsWith("5.");
     document.screens[0].root.children?.push(
       {
         id: "grid-demo",
