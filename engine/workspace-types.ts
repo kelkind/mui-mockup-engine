@@ -1,6 +1,7 @@
 import { lstat, readFile, realpath } from "node:fs/promises";
-import { isAbsolute, join, posix, relative, win32 } from "node:path";
+import { join, posix, win32 } from "node:path";
 import ts from "typescript";
+import { canonicalContainment } from "./filesystem-paths.ts";
 import { CommandError } from "./npm.ts";
 
 export async function installedPackage(
@@ -25,17 +26,6 @@ export async function installedPackage(
     );
   }
   return realpath(path);
-}
-
-export function includesPath(directory: string, path: string): boolean {
-  const child = relative(directory, path);
-  return Boolean(
-    child &&
-    child !== ".." &&
-    !child.startsWith("../") &&
-    !child.startsWith("..\\") &&
-    !isAbsolute(child),
-  );
 }
 
 function compilerPaths(host: ts.CompilerHost) {
@@ -155,10 +145,11 @@ export function workspaceCompiler(file: string, jsx?: ts.JsxEmit) {
       ).resolvedModule;
       if (!resolved || !/\.d\.[cm]?ts$/.test(resolved.resolvedFileName))
         return false;
-      const declaration = await realpath(resolved.resolvedFileName).catch(
-        () => undefined,
-      );
-      return Boolean(declaration && includesPath(directory, declaration));
+      const containment = await canonicalContainment(
+        directory,
+        resolved.resolvedFileName,
+      ).catch(() => undefined);
+      return containment?.inside ?? false;
     },
     program(source: string | ReadonlyMap<string, string>) {
       const files =

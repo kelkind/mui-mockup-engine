@@ -20,7 +20,7 @@ import {
 import { fileURLToPath } from "node:url";
 import { CommandError } from "./npm.ts";
 import { readRegular, stat } from "./workspace-files.ts";
-import { includesPath } from "./workspace-types.ts";
+import { includesPath } from "./filesystem-paths.ts";
 
 const project = fileURLToPath(
   new URL(import.meta.url.endsWith(".ts") ? "../" : "../../", import.meta.url),

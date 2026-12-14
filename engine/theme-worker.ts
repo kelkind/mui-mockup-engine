@@ -1,6 +1,6 @@
-import { realpathSync } from "node:fs";
 import { createRequire } from "node:module";
-import { isAbsolute, join, relative } from "node:path";
+import { join } from "node:path";
+import { canonicalContainment } from "./filesystem-paths.ts";
 import { describeFailure, isSystemFailure } from "./system-errors.ts";
 
 const [workspace, mui] = process.argv.slice(2);
@@ -16,16 +16,23 @@ try {
   operation = "resolve @mui/material/styles";
   target = mui;
   const resolved = require.resolve("@mui/material/styles");
-  operation = "realpath MUI styles entry";
+  operation = "verify MUI styles package containment";
   target = resolved;
-  const entry = realpathSync(resolved);
-  const local = relative(mui, entry);
-  if (!local || local === ".." || /^\.\.[/\\]/.test(local) || isAbsolute(local))
-    throw new Error("MUI styles resolved outside the pinned workspace package");
+  const location = await canonicalContainment(mui, resolved);
+  if (!location.inside)
+    throw new Error(
+      `MUI styles resolved outside the pinned workspace package: ${JSON.stringify(
+        {
+          ...location,
+          platform: process.platform,
+          architecture: process.arch,
+        },
+      )}`,
+    );
 
   operation = "load native MUI styles";
-  target = entry;
-  const { createTheme } = require(entry);
+  target = location.canonicalEntry;
+  const { createTheme } = require(location.canonicalEntry);
   if (typeof createTheme !== "function")
     throw new Error("Missing MUI createTheme export");
 

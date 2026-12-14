@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
+import { canonicalContainment } from "./filesystem-paths.ts";
 import { describeFailure } from "./system-errors.ts";
 import { interactivePreviewEntry } from "./interactive-preview.ts";
 import { currentGeneration } from "./generation.ts";
@@ -16,7 +17,6 @@ import { packages, type Dependencies } from "./resolution.ts";
 import { emitScreens, mapScreenSource } from "./screen-source.ts";
 import { readWorkspacePins } from "./workspace-pins.ts";
 import {
-  includesPath,
   installedPackage,
   assertCompilerSources,
   workspaceCompiler,
@@ -273,8 +273,11 @@ export async function startPreview(
     const entry = createRequire(join(workspace, "package.json")).resolve(
       "vite",
     );
-    if (!includesPath(viteRoot, entry))
-      throw new Error("Vite resolved outside the workspace install");
+    const vite = await canonicalContainment(viteRoot, entry);
+    if (!vite.inside)
+      throw new Error(
+        `Vite resolved outside the workspace install: ${JSON.stringify(vite)}`,
+      );
     const binary = fileURLToPath(
       new URL(
         import.meta.url.endsWith(".ts")
@@ -283,7 +286,7 @@ export async function startPreview(
         import.meta.url,
       ),
     );
-    const child = fork(binary, [temporary, entry], {
+    const child = fork(binary, [temporary, vite.canonicalEntry], {
       cwd: temporary,
       execArgv: [],
       stdio: ["ignore", "ignore", "ignore", "ipc"],

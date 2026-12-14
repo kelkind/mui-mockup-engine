@@ -24,7 +24,7 @@ jobs:
           node-version: "26.5.0"
       - run: npm ci
       - run: npm run build
-      - run: npx --no-install vitest run tests/workspace-types.test.ts
+      - run: npx --no-install vitest run tests/workspace-types.test.ts tests/filesystem-paths.test.ts
       - run: npm run test:themes:integration
       - run: npm run test:generation:integration
 
