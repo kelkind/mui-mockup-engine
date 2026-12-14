@@ -1,0 +1,291 @@
+{
+  "schemaVersion": 2,
+  "id": "control-signatures",
+  "name": "Native control signatures",
+  "screens": [
+    {
+      "id": "controls",
+      "name": "Controls",
+      "viewport": {
+        "width": 900,
+        "height": 650
+      },
+      "state": [
+        {
+          "id": "checked",
+          "type": "boolean",
+          "initial": false
+        },
+        {
+          "id": "selection",
+          "type": "string",
+          "initial": "one"
+        },
+        {
+          "id": "radio",
+          "type": "string",
+          "initial": "one"
+        },
+        {
+          "id": "range",
+          "type": "number[]",
+          "initial": [20, 80]
+        },
+        {
+          "id": "expanded",
+          "type": "boolean",
+          "initial": false
+        },
+        {
+          "id": "drawer-open",
+          "type": "boolean",
+          "initial": false
+        },
+        {
+          "id": "page",
+          "type": "number",
+          "initial": 0
+        },
+        {
+          "id": "rows",
+          "type": "number",
+          "initial": 5
+        }
+      ],
+      "root": {
+        "id": "controls-root",
+        "component": "Stack",
+        "children": [
+          {
+            "id": "controls-check",
+            "component": "Checkbox",
+            "props": {
+              "aria-label": "Toggle option"
+            },
+            "bindings": {
+              "checked": {
+                "state": "checked"
+              }
+            },
+            "events": {
+              "onChange": [
+                {
+                  "action": "setFromEvent",
+                  "target": "checked",
+                  "value": "checked"
+                }
+              ]
+            }
+          },
+          {
+            "id": "controls-select",
+            "component": "Select",
+            "children": [
+              {
+                "id": "controls-option-one",
+                "component": "MenuItem",
+                "children": ["One"],
+                "props": {
+                  "value": "one"
+                }
+              },
+              {
+                "id": "controls-option-two",
+                "component": "MenuItem",
+                "children": ["Two"],
+                "props": {
+                  "value": "two"
+                }
+              }
+            ],
+            "bindings": {
+              "value": {
+                "state": "selection"
+              }
+            },
+            "events": {
+              "onChange": [
+                {
+                  "action": "setFromEvent",
+                  "target": "selection",
+                  "value": "value"
+                }
+              ]
+            }
+          },
+          {
+            "id": "controls-radio",
+            "component": "RadioGroup",
+            "children": [
+              {
+                "id": "controls-radio-one",
+                "component": "FormControlLabel",
+                "props": {
+                  "label": "One",
+                  "value": "one"
+                },
+                "elements": {
+                  "control": {
+                    "id": "controls-radio-input",
+                    "component": "Radio"
+                  }
+                }
+              }
+            ],
+            "bindings": {
+              "value": {
+                "state": "radio"
+              }
+            },
+            "events": {
+              "onChange": [
+                {
+                  "action": "setFromEvent",
+                  "target": "radio",
+                  "value": "value"
+                }
+              ]
+            }
+          },
+          {
+            "id": "controls-slider",
+            "component": "Slider",
+            "bindings": {
+              "value": {
+                "state": "range"
+              }
+            },
+            "events": {
+              "onChange": [
+                {
+                  "action": "setFromEvent",
+                  "target": "range",
+                  "value": "value"
+                }
+              ]
+            }
+          },
+          {
+            "id": "controls-accordion",
+            "component": "Accordion",
+            "children": [
+              {
+                "id": "controls-accordion-title",
+                "component": "AccordionSummary",
+                "children": ["Panel"]
+              },
+              {
+                "id": "controls-accordion-content",
+                "component": "AccordionDetails",
+                "children": ["Panel content"]
+              }
+            ],
+            "bindings": {
+              "expanded": {
+                "state": "expanded"
+              }
+            },
+            "events": {
+              "onChange": [
+                {
+                  "action": "setFromEvent",
+                  "target": "expanded",
+                  "value": "expanded"
+                }
+              ]
+            }
+          },
+          {
+            "id": "controls-open",
+            "component": "Button",
+            "children": ["Open drawer"],
+            "events": {
+              "onClick": [
+                {
+                  "action": "setState",
+                  "target": "drawer-open",
+                  "value": true
+                }
+              ]
+            }
+          },
+          {
+            "id": "controls-drawer",
+            "component": "Drawer",
+            "children": [
+              {
+                "id": "controls-drawer-title",
+                "component": "Typography",
+                "children": ["Drawer content"]
+              }
+            ],
+            "bindings": {
+              "open": {
+                "state": "drawer-open"
+              }
+            },
+            "events": {
+              "onClose": [
+                {
+                  "action": "setState",
+                  "target": "drawer-open",
+                  "value": false
+                }
+              ]
+            }
+          },
+          {
+            "id": "controls-table",
+            "component": "Table",
+            "children": [
+              {
+                "id": "controls-footer",
+                "component": "TableFooter",
+                "children": [
+                  {
+                    "id": "controls-row",
+                    "component": "TableRow",
+                    "children": [
+                      {
+                        "id": "controls-pagination",
+                        "component": "TablePagination",
+                        "props": {
+                          "count": 30,
+                          "rowsPerPageOptions": [5, 10]
+                        },
+                        "bindings": {
+                          "page": {
+                            "state": "page"
+                          },
+                          "rowsPerPage": {
+                            "state": "rows"
+                          }
+                        },
+                        "events": {
+                          "onPageChange": [
+                            {
+                              "action": "setFromEvent",
+                              "target": "page",
+                              "value": "page"
+                            }
+                          ],
+                          "onRowsPerPageChange": [
+                            {
+                              "action": "setFromEvent",
+                              "target": "rows",
+                              "value": "rowsPerPage"
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

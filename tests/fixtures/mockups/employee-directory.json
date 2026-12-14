@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 1,
+  "id": "employee-directory",
+  "name": "Employee directory",
+  "screens": [
+    {
+      "id": "employees",
+      "name": "Employees",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "root": {
+        "id": "directory-root",
+        "component": "Container",
+        "props": {
+          "maxWidth": "lg",
+          "sx": {
+            "py": {
+              "xs": 2,
+              "md": 4
+            }
+          }
+        },
+        "children": [
+          {
+            "id": "directory-heading",
+            "component": "Typography",
+            "props": {
+              "variant": "h4",
+              "component": "h1"
+            },
+            "children": ["Employee directory"]
+          },
+          {
+            "id": "directory-toolbar",
+            "component": "Stack",
+            "props": {
+              "direction": {
+                "xs": "column",
+                "sm": "row"
+              },
+              "spacing": 2
+            },
+            "children": [
+              {
+                "id": "employee-search",
+                "component": "TextField",
+                "props": {
+                  "label": "Search employees",
+                  "size": "small"
+                }
+              },
+              {
+                "id": "add-employee",
+                "component": "Button",
+                "props": {
+                  "variant": "contained"
+                },
+                "elements": {
+                  "startIcon": {
+                    "id": "add-employee-icon",
+                    "component": "icon:Add"
+                  }
+                },
+                "children": ["Add employee"]
+              }
+            ]
+          },
+          {
+            "id": "employee-table-container",
+            "component": "TableContainer",
+            "children": [
+              {
+                "id": "employee-table",
+                "component": "Table",
+                "props": {
+                  "size": "small",
+                  "aria-label": "Employees"
+                },
+                "children": [
+                  {
+                    "id": "employee-head",
+                    "component": "TableHead",
+                    "children": [
+                      {
+                        "id": "employee-header",
+                        "component": "TableRow",
+                        "children": [
+                          {
+                            "id": "employee-name-heading",
+                            "component": "TableCell",
+                            "props": {
+                              "scope": "col"
+                            },
+                            "children": ["Name"]
+                          },
+                          {
+                            "id": "employee-team-heading",
+                            "component": "TableCell",
+                            "props": {
+                              "scope": "col"
+                            },
+                            "children": ["Team"]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "employee-body",
+                    "component": "TableBody",
+                    "children": [
+                      {
+                        "id": "employee-row",
+                        "component": "TableRow",
+                        "children": [
+                          {
+                            "id": "employee-name",
+                            "component": "TableCell",
+                            "children": ["Ada Chen"]
+                          },
+                          {
+                            "id": "employee-team",
+                            "component": "TableCell",
+                            "children": ["Engineering"]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "invite",
+      "name": "Invite employee",
+      "viewport": {
+        "width": 900,
+        "height": 650
+      },
+      "root": {
+        "id": "invite-dialog",
+        "component": "Dialog",
+        "props": {
+          "open": true,
+          "fullWidth": true,
+          "aria-labelledby": "invite-dialog-heading"
+        },
+        "children": [
+          {
+            "id": "invite-title",
+            "component": "DialogTitle",
+            "props": {
+              "id": "invite-dialog-heading"
+            },
+            "children": ["Invite employee"]
+          },
+          {
+            "id": "invite-content",
+            "component": "DialogContent",
+            "children": [
+              {
+                "id": "invite-email",
+                "component": "TextField",
+                "props": {
+                  "label": "Work email",
+                  "type": "email",
+                  "fullWidth": true
+                }
+              }
+            ]
+          },
+          {
+            "id": "invite-actions",
+            "component": "DialogActions",
+            "children": [
+              {
+                "id": "invite-cancel",
+                "component": "Button",
+                "children": ["Cancel"]
+              },
+              {
+                "id": "invite-confirm",
+                "component": "Button",
+                "props": {
+                  "variant": "contained"
+                },
+                "children": ["Send invitation"]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

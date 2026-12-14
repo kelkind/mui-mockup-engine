@@ -1,0 +1,18 @@
+{
+  "palette": {
+    "mode": "dark",
+    "background": { "default": "#141820", "paper": "#1d2530" },
+    "primary": { "main": "#91b7ff" }
+  },
+  "typography": { "fontFamily": "Arial, sans-serif" },
+  "shape": { "borderRadius": 10 },
+  "components": {
+    "MuiPaper": {
+      "styleOverrides": {
+        "root": {
+          "&[data-selected='true']": { "borderColor": "#91b7ff" }
+        }
+      }
+    }
+  }
+}

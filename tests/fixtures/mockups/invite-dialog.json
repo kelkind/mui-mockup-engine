@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "id": "invite-dialog",
+  "name": "Invite employee",
+  "screens": [
+    {
+      "id": "invite",
+      "name": "Invite employee",
+      "viewport": {
+        "width": 900,
+        "height": 650
+      },
+      "root": {
+        "id": "invite-dialog",
+        "component": "Dialog",
+        "props": {
+          "open": true,
+          "fullWidth": true,
+          "aria-labelledby": "invite-dialog-heading"
+        },
+        "children": [
+          {
+            "id": "invite-title",
+            "component": "DialogTitle",
+            "props": {
+              "id": "invite-dialog-heading"
+            },
+            "children": ["Invite employee"]
+          },
+          {
+            "id": "invite-content",
+            "component": "DialogContent",
+            "children": [
+              {
+                "id": "invite-email",
+                "component": "TextField",
+                "props": {
+                  "label": "Work email",
+                  "type": "email",
+                  "fullWidth": true
+                }
+              }
+            ]
+          },
+          {
+            "id": "invite-actions",
+            "component": "DialogActions",
+            "children": [
+              {
+                "id": "invite-cancel",
+                "component": "Button",
+                "children": ["Cancel"]
+              },
+              {
+                "id": "invite-confirm",
+                "component": "Button",
+                "props": {
+                  "variant": "contained"
+                },
+                "children": ["Send invitation"]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

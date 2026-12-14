@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "id": "profile-settings",
+  "name": "Profile settings",
+  "screens": [
+    {
+      "id": "profile",
+      "name": "Profile settings",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "root": {
+        "id": "profile-root",
+        "component": "Stack",
+        "props": {
+          "spacing": 2,
+          "sx": {
+            "maxWidth": 480,
+            "p": 3
+          }
+        },
+        "children": [
+          {
+            "id": "profile-label",
+            "component": "Typography",
+            "props": {
+              "variant": "h4",
+              "component": "h1"
+            },
+            "children": ["Profile settings"]
+          },
+          {
+            "id": "name-field",
+            "component": "TextField",
+            "props": {
+              "label": "Display name",
+              "defaultValue": "Ada Chen"
+            }
+          },
+          {
+            "id": "role-control",
+            "component": "FormControl",
+            "children": [
+              {
+                "id": "role-label",
+                "component": "InputLabel",
+                "props": {
+                  "id": "profile-role-label"
+                },
+                "children": ["Role"]
+              },
+              {
+                "id": "role-select",
+                "component": "Select",
+                "props": {
+                  "value": "engineer",
+                  "label": "Role",
+                  "labelId": "profile-role-label"
+                },
+                "children": [
+                  {
+                    "id": "role-option",
+                    "component": "MenuItem",
+                    "props": {
+                      "value": "engineer"
+                    },
+                    "children": ["Engineer"]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "notifications-label",
+            "component": "FormControlLabel",
+            "props": {
+              "label": "Email notifications"
+            },
+            "elements": {
+              "control": {
+                "id": "notifications-switch",
+                "component": "Switch",
+                "props": {
+                  "defaultChecked": true
+                }
+              }
+            }
+          },
+          {
+            "id": "profile-save",
+            "component": "Button",
+            "props": {
+              "variant": "contained"
+            },
+            "children": ["Save changes"]
+          }
+        ]
+      }
+    }
+  ]
+}

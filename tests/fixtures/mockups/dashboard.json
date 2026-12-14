@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "id": "dashboard",
+  "name": "Dashboard",
+  "screens": [
+    {
+      "id": "dashboard",
+      "name": "Dashboard",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "root": {
+        "id": "dashboard-root",
+        "component": "Container",
+        "children": [
+          {
+            "id": "dashboard-heading",
+            "component": "Typography",
+            "props": {
+              "variant": "h4",
+              "component": "h1"
+            },
+            "children": ["Team dashboard"]
+          },
+          {
+            "id": "dashboard-cards",
+            "component": "Stack",
+            "props": {
+              "direction": {
+                "xs": "column",
+                "md": "row"
+              },
+              "spacing": 2
+            },
+            "children": [
+              {
+                "id": "directory-card",
+                "component": "Card",
+                "children": [
+                  {
+                    "id": "directory-card-header",
+                    "component": "CardHeader",
+                    "props": {
+                      "title": "Directory",
+                      "subheader": "Active employees"
+                    }
+                  },
+                  {
+                    "id": "directory-card-content",
+                    "component": "CardContent",
+                    "children": [
+                      {
+                        "id": "directory-count",
+                        "component": "Typography",
+                        "props": {
+                          "variant": "h5"
+                        },
+                        "children": ["42"]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "directory-card-actions",
+                    "component": "CardActions",
+                    "children": [
+                      {
+                        "id": "directory-open",
+                        "component": "Button",
+                        "children": ["View directory"]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "status-card",
+                "component": "Card",
+                "children": [
+                  {
+                    "id": "status-card-content",
+                    "component": "CardContent",
+                    "children": [
+                      {
+                        "id": "status-heading",
+                        "component": "Typography",
+                        "children": ["System status"]
+                      },
+                      {
+                        "id": "status-chip",
+                        "component": "Chip",
+                        "props": {
+                          "label": "Operational",
+                          "color": "success"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

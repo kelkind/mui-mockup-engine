@@ -1,0 +1,599 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:mui-mockup:revision-patch:1",
+  "title": "MUI mockup revision patch v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "baseRevision", "description", "operations"],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "baseRevision": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}(?![\\s\\S])"
+    },
+    "description": {
+      "type": "string",
+      "pattern": "\\S",
+      "maxLength": 240
+    },
+    "operations": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op", "nodeId", "path", "value"],
+            "properties": {
+              "op": {
+                "const": "setProp"
+              },
+              "nodeId": {
+                "$ref": "urn:mui-mockup:document:1#/definitions/id"
+              },
+              "path": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 16,
+                "items": [
+                  {
+                    "allOf": [
+                      {
+                        "$ref": "urn:mui-mockup:document:1#/definitions/property"
+                      },
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128,
+                        "not": {
+                          "enum": ["__proto__", "prototype", "constructor"]
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "additionalItems": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "not": {
+                    "enum": ["__proto__", "prototype", "constructor"]
+                  }
+                }
+              },
+              "value": {}
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op", "nodeId", "path"],
+            "properties": {
+              "op": {
+                "const": "unsetProp"
+              },
+              "nodeId": {
+                "$ref": "urn:mui-mockup:document:1#/definitions/id"
+              },
+              "path": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 16,
+                "items": [
+                  {
+                    "allOf": [
+                      {
+                        "$ref": "urn:mui-mockup:document:1#/definitions/property"
+                      },
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128,
+                        "not": {
+                          "enum": ["__proto__", "prototype", "constructor"]
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "additionalItems": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "not": {
+                    "enum": ["__proto__", "prototype", "constructor"]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op", "parentId", "position", "node"],
+            "properties": {
+              "op": {
+                "const": "insertNode"
+              },
+              "parentId": {
+                "$ref": "urn:mui-mockup:document:1#/definitions/id"
+              },
+              "position": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["placement"],
+                    "properties": {
+                      "placement": {
+                        "enum": ["first", "last"]
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["placement", "siblingId"],
+                    "properties": {
+                      "placement": {
+                        "enum": ["before", "after"]
+                      },
+                      "siblingId": {
+                        "$ref": "urn:mui-mockup:document:1#/definitions/id"
+                      }
+                    }
+                  }
+                ]
+              },
+              "node": {
+                "$ref": "urn:mui-mockup:document:2#/definitions/node"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op", "nodeId"],
+            "properties": {
+              "op": {
+                "const": "removeNode"
+              },
+              "nodeId": {
+                "$ref": "urn:mui-mockup:document:1#/definitions/id"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op", "nodeId", "parentId", "position"],
+            "properties": {
+              "op": {
+                "const": "moveNode"
+              },
+              "nodeId": {
+                "$ref": "urn:mui-mockup:document:1#/definitions/id"
+              },
+              "parentId": {
+                "$ref": "urn:mui-mockup:document:1#/definitions/id"
+              },
+              "position": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["placement"],
+                    "properties": {
+                      "placement": {
+                        "enum": ["first", "last"]
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["placement", "siblingId"],
+                    "properties": {
+                      "placement": {
+                        "enum": ["before", "after"]
+                      },
+                      "siblingId": {
+                        "$ref": "urn:mui-mockup:document:1#/definitions/id"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op", "nodeId", "node"],
+            "properties": {
+              "op": {
+                "const": "replaceNode"
+              },
+              "nodeId": {
+                "$ref": "urn:mui-mockup:document:1#/definitions/id"
+              },
+              "node": {
+                "$ref": "urn:mui-mockup:document:2#/definitions/node"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op", "nodeId", "index", "text"],
+            "properties": {
+              "op": {
+                "const": "setText"
+              },
+              "nodeId": {
+                "$ref": "urn:mui-mockup:document:1#/definitions/id"
+              },
+              "index": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 262143
+              },
+              "text": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op", "nodeId", "property", "node"],
+            "properties": {
+              "op": {
+                "const": "setElement"
+              },
+              "nodeId": {
+                "$ref": "urn:mui-mockup:document:1#/definitions/id"
+              },
+              "property": {
+                "allOf": [
+                  {
+                    "$ref": "urn:mui-mockup:document:1#/definitions/property"
+                  },
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "not": {
+                      "enum": ["__proto__", "prototype", "constructor"]
+                    }
+                  }
+                ]
+              },
+              "node": {
+                "$ref": "urn:mui-mockup:document:2#/definitions/node"
+              },
+              "replace": {
+                "const": true
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op", "nodeId", "property"],
+            "properties": {
+              "op": {
+                "const": "unsetElement"
+              },
+              "nodeId": {
+                "$ref": "urn:mui-mockup:document:1#/definitions/id"
+              },
+              "property": {
+                "allOf": [
+                  {
+                    "$ref": "urn:mui-mockup:document:1#/definitions/property"
+                  },
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "not": {
+                      "enum": ["__proto__", "prototype", "constructor"]
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op", "screen"],
+            "properties": {
+              "op": {
+                "const": "addScreen"
+              },
+              "screen": {
+                "$ref": "urn:mui-mockup:document:2#/definitions/screen"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op", "screenId"],
+            "properties": {
+              "op": {
+                "const": "removeScreen"
+              },
+              "screenId": {
+                "$ref": "urn:mui-mockup:document:1#/definitions/id"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op", "screenId", "changes"],
+            "properties": {
+              "op": {
+                "const": "updateScreen"
+              },
+              "screenId": {
+                "$ref": "urn:mui-mockup:document:1#/definitions/id"
+              },
+              "changes": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [],
+                "properties": {
+                  "name": {
+                    "$ref": "urn:mui-mockup:document:1#/definitions/name"
+                  },
+                  "viewport": {
+                    "$ref": "#/definitions/viewport"
+                  }
+                },
+                "minProperties": 1
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op", "changes"],
+            "properties": {
+              "op": {
+                "const": "updateDocument"
+              },
+              "changes": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["name"],
+                "properties": {
+                  "name": {
+                    "$ref": "urn:mui-mockup:document:1#/definitions/name"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op"],
+            "properties": {
+              "op": {
+                "const": "enableInteractions"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op", "screenId", "state"],
+            "properties": {
+              "op": {
+                "const": "setStateDefinition"
+              },
+              "screenId": {
+                "$ref": "urn:mui-mockup:document:1#/definitions/id"
+              },
+              "state": {
+                "$ref": "urn:mui-mockup:document:2#/definitions/state"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op", "screenId", "stateId"],
+            "properties": {
+              "op": {
+                "const": "removeStateDefinition"
+              },
+              "screenId": {
+                "$ref": "urn:mui-mockup:document:1#/definitions/id"
+              },
+              "stateId": {
+                "$ref": "urn:mui-mockup:document:1#/definitions/id"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op", "nodeId", "property", "binding"],
+            "properties": {
+              "op": {
+                "const": "setBinding"
+              },
+              "nodeId": {
+                "$ref": "urn:mui-mockup:document:1#/definitions/id"
+              },
+              "property": {
+                "allOf": [
+                  {
+                    "$ref": "urn:mui-mockup:document:1#/definitions/property"
+                  },
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "not": {
+                      "enum": ["__proto__", "prototype", "constructor"]
+                    }
+                  }
+                ]
+              },
+              "binding": {
+                "$ref": "urn:mui-mockup:document:2#/definitions/binding"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op", "nodeId", "property"],
+            "properties": {
+              "op": {
+                "const": "unsetBinding"
+              },
+              "nodeId": {
+                "$ref": "urn:mui-mockup:document:1#/definitions/id"
+              },
+              "property": {
+                "allOf": [
+                  {
+                    "$ref": "urn:mui-mockup:document:1#/definitions/property"
+                  },
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "not": {
+                      "enum": ["__proto__", "prototype", "constructor"]
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op", "nodeId", "event", "actions"],
+            "properties": {
+              "op": {
+                "const": "setEvent"
+              },
+              "nodeId": {
+                "$ref": "urn:mui-mockup:document:1#/definitions/id"
+              },
+              "event": {
+                "$ref": "urn:mui-mockup:document:2#/definitions/eventName"
+              },
+              "actions": {
+                "$ref": "urn:mui-mockup:document:2#/definitions/actions"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op", "nodeId", "event"],
+            "properties": {
+              "op": {
+                "const": "unsetEvent"
+              },
+              "nodeId": {
+                "$ref": "urn:mui-mockup:document:1#/definitions/id"
+              },
+              "event": {
+                "$ref": "urn:mui-mockup:document:2#/definitions/eventName"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op", "screenId", "scenario"],
+            "properties": {
+              "op": {
+                "const": "setScenario"
+              },
+              "screenId": {
+                "$ref": "urn:mui-mockup:document:1#/definitions/id"
+              },
+              "scenario": {
+                "$ref": "urn:mui-mockup:document:2#/definitions/scenario"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op", "screenId", "scenarioId"],
+            "properties": {
+              "op": {
+                "const": "removeScenario"
+              },
+              "screenId": {
+                "$ref": "urn:mui-mockup:document:1#/definitions/id"
+              },
+              "scenarioId": {
+                "$ref": "urn:mui-mockup:document:1#/definitions/id"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op", "nodeId", "condition"],
+            "properties": {
+              "op": {
+                "const": "setVisibility"
+              },
+              "nodeId": {
+                "$ref": "urn:mui-mockup:document:1#/definitions/id"
+              },
+              "condition": {
+                "anyOf": [
+                  {
+                    "$ref": "urn:mui-mockup:document:2#/definitions/condition"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "definitions": {
+    "viewport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "height"],
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8192
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8192
+        }
+      }
+    }
+  }
+}

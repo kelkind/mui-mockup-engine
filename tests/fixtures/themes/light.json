@@ -1,0 +1,27 @@
+{
+  "palette": {
+    "mode": "light",
+    "primary": { "main": "#2457a7" }
+  },
+  "typography": { "fontFamily": "Inter, Arial, sans-serif" },
+  "spacing": 8,
+  "shape": { "borderRadius": 8 },
+  "components": {
+    "MuiButton": {
+      "defaultProps": { "disableElevation": true },
+      "styleOverrides": {
+        "root": {
+          "textTransform": "none",
+          "&:hover": { "textDecoration": "underline" },
+          "@media (min-width: 900px)": { "paddingInline": 18 }
+        }
+      },
+      "variants": [
+        {
+          "props": { "variant": "outlined" },
+          "style": { "borderWidth": 2 }
+        }
+      ]
+    }
+  }
+}

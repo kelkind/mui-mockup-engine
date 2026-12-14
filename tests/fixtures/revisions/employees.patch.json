@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "baseRevision": "0000000000000000000000000000000000000000000000000000000000000000",
+  "description": "Update the employee toolbar and add a directory hint",
+  "operations": [
+    {
+      "op": "setText",
+      "nodeId": "add-employee",
+      "index": 0,
+      "text": "Invite employee"
+    },
+    {
+      "op": "setProp",
+      "nodeId": "add-employee",
+      "path": ["variant"],
+      "value": "outlined"
+    },
+    {
+      "op": "insertNode",
+      "parentId": "directory-toolbar",
+      "position": { "placement": "after", "siblingId": "add-employee" },
+      "node": {
+        "id": "directory-hint",
+        "component": "Typography",
+        "children": ["Search by name or team"]
+      }
+    }
+  ]
+}

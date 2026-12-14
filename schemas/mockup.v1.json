@@ -1,0 +1,73 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:mui-mockup:document:1",
+  "title": "Static MUI mockup document v1",
+  "type": "object",
+  "required": ["schemaVersion", "id", "name", "screens"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "id": { "$ref": "#/definitions/id" },
+    "name": { "$ref": "#/definitions/name" },
+    "screens": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": { "$ref": "#/definitions/screen" }
+    }
+  },
+  "definitions": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,63}(?![\\s\\S])" },
+    "name": { "type": "string", "maxLength": 120, "pattern": "\\S" },
+    "screen": {
+      "type": "object",
+      "required": ["id", "name", "viewport", "root"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "name": { "$ref": "#/definitions/name" },
+        "viewport": {
+          "type": "object",
+          "required": ["width", "height"],
+          "additionalProperties": false,
+          "properties": {
+            "width": { "type": "integer", "minimum": 1, "maximum": 8192 },
+            "height": { "type": "integer", "minimum": 1, "maximum": 8192 }
+          }
+        },
+        "root": { "$ref": "#/definitions/node" }
+      }
+    },
+    "property": {
+      "type": "string",
+      "pattern": "^(?:[A-Za-z_$][A-Za-z0-9_$]*|(?:aria|data)-[a-z][a-z0-9-]*)(?![\\s\\S])"
+    },
+    "node": {
+      "type": "object",
+      "required": ["id", "component"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "component": {
+          "type": "string",
+          "pattern": "^(?:icon:)?[A-Z][A-Za-z0-9]{0,99}(?![\\s\\S])"
+        },
+        "props": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/definitions/property" }
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "anyOf": [{ "type": "string" }, { "$ref": "#/definitions/node" }]
+          }
+        },
+        "elements": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/definitions/property" },
+          "additionalProperties": { "$ref": "#/definitions/node" }
+        }
+      }
+    }
+  }
+}

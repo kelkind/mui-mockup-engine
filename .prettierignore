@@ -1,0 +1,8 @@
+node_modules/
+dist/
+coverage/
+.DS_Store
+workspaces/
+
+# Retain the exact bytes captured from the revision engine.
+artifacts/skill-demo/mockup-*.json

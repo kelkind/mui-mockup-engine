@@ -1,0 +1,123 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:mui-mockup:generation:1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "generatorVersion",
+    "formatterVersion",
+    "inputs",
+    "dependencies",
+    "screens",
+    "files",
+    "integrity"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "generatorVersion": { "type": "string", "minLength": 1 },
+    "formatterVersion": { "type": "string", "minLength": 1 },
+    "inputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "specification",
+        "theme",
+        "themeSource",
+        "lockfile",
+        "packageManifest"
+      ],
+      "properties": {
+        "specification": { "$ref": "#/definitions/hash" },
+        "theme": { "$ref": "#/definitions/hash" },
+        "themeSource": { "$ref": "#/definitions/hash" },
+        "lockfile": { "$ref": "#/definitions/hash" },
+        "packageManifest": { "$ref": "#/definitions/hash" }
+      }
+    },
+    "dependencies": {
+      "type": "object",
+      "minProperties": 8,
+      "maxProperties": 8,
+      "required": [
+        "@mui/material",
+        "@mui/icons-material",
+        "react",
+        "react-dom",
+        "@emotion/react",
+        "@emotion/styled",
+        "@types/react",
+        "@types/react-dom"
+      ],
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    },
+    "screens": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "exportName", "file", "viewport", "ranges"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,63}(?![\\s\\S])"
+          },
+          "exportName": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Za-z0-9_]*Screen(?![\\s\\S])"
+          },
+          "file": { "$ref": "#/definitions/screenFile" },
+          "viewport": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["width", "height"],
+            "properties": {
+              "width": { "type": "integer", "minimum": 1, "maximum": 8192 },
+              "height": { "type": "integer", "minimum": 1, "maximum": 8192 }
+            }
+          },
+          "ranges": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["start", "end", "path", "nodeId", "component"],
+              "properties": {
+                "start": { "type": "integer", "minimum": 0 },
+                "end": { "type": "integer", "minimum": 1 },
+                "path": { "type": "string", "pattern": "^/screens/" },
+                "nodeId": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{0,63}(?![\\s\\S])"
+                },
+                "component": { "type": "string", "minLength": 1 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "files": {
+      "type": "object",
+      "required": ["index.ts"],
+      "additionalProperties": false,
+      "properties": { "index.ts": { "$ref": "#/definitions/hash" } },
+      "patternProperties": {
+        "^screens/screen-[a-z][a-z0-9-]{0,63}\\.tsx(?![\\s\\S])": {
+          "$ref": "#/definitions/hash"
+        }
+      }
+    },
+    "integrity": { "$ref": "#/definitions/hash" }
+  },
+  "definitions": {
+    "hash": { "type": "string", "pattern": "^[a-f0-9]{64}(?![\\s\\S])" },
+    "screenFile": {
+      "type": "string",
+      "pattern": "^screens/screen-[a-z][a-z0-9-]{0,63}\\.tsx(?![\\s\\S])"
+    }
+  }
+}

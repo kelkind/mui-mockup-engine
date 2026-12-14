@@ -1,0 +1,359 @@
+{
+  "schemaVersion": 2,
+  "id": "invitation-prototype",
+  "name": "Invitation prototype",
+  "screens": [
+    {
+      "id": "invitations",
+      "name": "Invitation prototype",
+      "viewport": {
+        "width": 900,
+        "height": 650
+      },
+      "state": [
+        {
+          "id": "dialog-open",
+          "type": "boolean",
+          "initial": false
+        },
+        {
+          "id": "email",
+          "type": "string",
+          "initial": ""
+        },
+        {
+          "id": "notify",
+          "type": "boolean",
+          "initial": false
+        },
+        {
+          "id": "tab",
+          "type": "string",
+          "initial": "details"
+        },
+        {
+          "id": "notice-open",
+          "type": "boolean",
+          "initial": false
+        },
+        {
+          "id": "notice",
+          "type": "nullable-string",
+          "initial": null
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "open-dialog",
+          "name": "Open invitation dialog",
+          "overrides": {
+            "dialog-open": true,
+            "email": "alex@example.test",
+            "notify": true
+          }
+        },
+        {
+          "id": "review-dialog",
+          "name": "Review invitation",
+          "overrides": {
+            "dialog-open": true,
+            "tab": "review"
+          }
+        }
+      ],
+      "root": {
+        "id": "invite-page",
+        "component": "Container",
+        "children": [
+          {
+            "id": "invite-heading",
+            "component": "Typography",
+            "children": ["Invitations"],
+            "props": {
+              "variant": "h4",
+              "component": "h1"
+            }
+          },
+          {
+            "id": "open-invite",
+            "component": "Button",
+            "children": ["Open invitation"],
+            "events": {
+              "onClick": [
+                {
+                  "action": "setState",
+                  "target": "dialog-open",
+                  "value": true
+                }
+              ]
+            }
+          },
+          {
+            "id": "go-summary",
+            "component": "Button",
+            "children": ["View summary"],
+            "events": {
+              "onClick": [
+                {
+                  "action": "navigate",
+                  "screen": "summary"
+                }
+              ]
+            }
+          },
+          {
+            "id": "invite-dialog",
+            "component": "Dialog",
+            "children": [
+              {
+                "id": "dialog-heading",
+                "component": "DialogTitle",
+                "children": ["Invite an employee"],
+                "props": {
+                  "id": "invite-dialog-heading"
+                }
+              },
+              {
+                "id": "dialog-content",
+                "component": "DialogContent",
+                "children": [
+                  {
+                    "id": "dialog-fields",
+                    "component": "Stack",
+                    "children": [
+                      {
+                        "id": "email-field",
+                        "component": "TextField",
+                        "props": {
+                          "label": "Email",
+                          "type": "email"
+                        },
+                        "bindings": {
+                          "value": {
+                            "state": "email"
+                          }
+                        },
+                        "events": {
+                          "onChange": [
+                            {
+                              "action": "setFromEvent",
+                              "target": "email",
+                              "value": "value"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "id": "notify-label",
+                        "component": "FormControlLabel",
+                        "props": {
+                          "label": "Send copy"
+                        },
+                        "elements": {
+                          "control": {
+                            "id": "notify-switch",
+                            "component": "Switch",
+                            "bindings": {
+                              "checked": {
+                                "state": "notify"
+                              }
+                            },
+                            "events": {
+                              "onChange": [
+                                {
+                                  "action": "setFromEvent",
+                                  "target": "notify",
+                                  "value": "checked"
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "id": "invite-tabs",
+                        "component": "Tabs",
+                        "children": [
+                          {
+                            "id": "details-tab",
+                            "component": "Tab",
+                            "props": {
+                              "value": "details",
+                              "label": "Details"
+                            }
+                          },
+                          {
+                            "id": "review-tab",
+                            "component": "Tab",
+                            "props": {
+                              "value": "review",
+                              "label": "Review"
+                            }
+                          }
+                        ],
+                        "bindings": {
+                          "value": {
+                            "state": "tab"
+                          }
+                        },
+                        "events": {
+                          "onChange": [
+                            {
+                              "action": "setFromEvent",
+                              "target": "tab",
+                              "value": "value"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "id": "review-message",
+                        "component": "Typography",
+                        "children": ["Review selected"],
+                        "visibleWhen": {
+                          "state": "tab",
+                          "equals": "review"
+                        }
+                      }
+                    ],
+                    "props": {
+                      "spacing": 2
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "dialog-actions",
+                "component": "DialogActions",
+                "children": [
+                  {
+                    "id": "cancel-invite",
+                    "component": "Button",
+                    "children": ["Cancel"],
+                    "events": {
+                      "onClick": [
+                        {
+                          "action": "setState",
+                          "target": "dialog-open",
+                          "value": false
+                        },
+                        {
+                          "action": "resetState",
+                          "targets": ["email", "notify", "tab"]
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "send-invite",
+                    "component": "Button",
+                    "children": ["Send invitation"],
+                    "events": {
+                      "onClick": [
+                        {
+                          "action": "setState",
+                          "target": "dialog-open",
+                          "value": false
+                        },
+                        {
+                          "action": "setState",
+                          "target": "notice",
+                          "value": "Invitation sent"
+                        },
+                        {
+                          "action": "setState",
+                          "target": "notice-open",
+                          "value": true
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ],
+            "props": {
+              "aria-labelledby": "invite-dialog-heading",
+              "fullWidth": true
+            },
+            "bindings": {
+              "open": {
+                "state": "dialog-open"
+              }
+            },
+            "events": {
+              "onClose": [
+                {
+                  "action": "setState",
+                  "target": "dialog-open",
+                  "value": false
+                }
+              ]
+            }
+          },
+          {
+            "id": "invite-notice",
+            "component": "Snackbar",
+            "bindings": {
+              "open": {
+                "state": "notice-open"
+              },
+              "message": {
+                "state": "notice"
+              }
+            },
+            "events": {
+              "onClose": [
+                {
+                  "action": "setState",
+                  "target": "notice-open",
+                  "value": false
+                }
+              ]
+            }
+          }
+        ],
+        "props": {
+          "sx": {
+            "py": 3
+          }
+        }
+      }
+    },
+    {
+      "id": "summary",
+      "name": "Summary",
+      "viewport": {
+        "width": 900,
+        "height": 650
+      },
+      "root": {
+        "id": "summary-page",
+        "component": "Container",
+        "children": [
+          {
+            "id": "summary-heading",
+            "component": "Typography",
+            "children": ["Invitation summary"],
+            "props": {
+              "variant": "h4",
+              "component": "h1"
+            }
+          },
+          {
+            "id": "back-invite",
+            "component": "Button",
+            "children": ["Back to invitations"],
+            "events": {
+              "onClick": [
+                {
+                  "action": "navigate",
+                  "screen": "invitations"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
