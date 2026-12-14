@@ -14,6 +14,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { stripVTControlCharacters } from "node:util";
 import { launchChromium, screenshotOptions } from "../engine/browser-render.ts";
 import { hash } from "../engine/generation-manifest.ts";
 import { installFlags, runNpm } from "../engine/npm.ts";
@@ -79,7 +80,9 @@ async function serve(path: string, mode: "dev" | "preview" = "preview") {
       );
       function onData(bytes: Buffer) {
         combined += bytes.toString();
-        const url = combined.match(/http:\/\/127\.0\.0\.1:\d+\//)?.[0];
+        const url = stripVTControlCharacters(combined).match(
+          /http:\/\/127\.0\.0\.1:\d+\//,
+        )?.[0];
         if (url) {
           clearTimeout(timeout);
           resolve(url);
